@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-label">Overview</div>
+        <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+        </a>
+        <div class="sidebar-label">Management</div>
+        <a href="{{ url_for('admin.cars') }}" class="{{ 'active' if 'car' in request.endpoint }}">
+            <i class="fas fa-car"></i> Cars
+        </a>
+        <a href="{{ url_for('admin.bookings') }}" class="{{ 'active' if request.endpoint == 'admin.bookings' }}">
+            <i class="fas fa-calendar-alt"></i> Bookings
+        </a>
+        <a href="{{ url_for('admin.customers') }}" class="{{ 'active' if request.endpoint == 'admin.customers' }}">
+            <i class="fas fa-users"></i> Customers
+        </a>
+        <div class="sidebar-label">Analytics</div>
+        <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if request.endpoint == 'admin.reports' }}">
+            <i class="fas fa-chart-bar"></i> Reports
+        </a>
+        <div class="sidebar-label" style="margin-top:auto;"></div>
+        <a href="{{ url_for('main.index') }}"><i class="fas fa-globe"></i> View Site</a>
+        <a href="{{ url_for('auth.logout') }}" style="color:#dc2626 !important;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </aside>
+    <!-- Main -->
+    <div class="main-content">
+        <div class="content-area">
+            {% block admin_content %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

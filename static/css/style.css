@@ -1,0 +1,173 @@
+/* CarRental - Additional Styles */
+
+/* Smooth scrolling */
+html { scroll-behavior: smooth; }
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* Page transitions */
+.content-fade {
+    animation: fadeUp 0.35s ease both;
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Pulse animation for live badge */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+}
+.pulse { animation: pulse 2s infinite; }
+
+/* Loading spinner */
+.spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Car card hover effect */
+.car-card {
+    transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+                box-shadow 0.25s ease,
+                border-color 0.25s ease;
+}
+
+/* Stat card accent bar */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+.stat-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: linear-gradient(to bottom, var(--primary), var(--accent));
+    border-radius: 2px 0 0 2px;
+}
+
+/* Form focus glow */
+input:focus, select:focus, textarea:focus {
+    box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.12);
+}
+
+/* Button loading state */
+.btn.loading {
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+/* Tooltip */
+[title] { cursor: help; }
+
+/* Active nav link underline */
+.nav-links a.active {
+    position: relative;
+}
+.nav-links a.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 50%;
+    transform: translateX(-50%);
+    width: 20px; height: 2px;
+    background: var(--primary);
+    border-radius: 1px;
+}
+
+/* Table row hover */
+tbody tr {
+    transition: background 0.15s;
+}
+
+/* Badge pulse for active status */
+.badge-active {
+    position: relative;
+}
+.badge-active::before {
+    content: '';
+    position: absolute;
+    left: 6px; top: 50%;
+    transform: translateY(-50%);
+    width: 6px; height: 6px;
+    background: #16a34a;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+/* Responsive nav */
+@media (max-width: 768px) {
+    .stat-value { font-size: 1.4rem !important; }
+    .page-title { font-size: 1.4rem !important; }
+    .content-area { padding: 0 1rem 2rem !important; }
+    .card-body { padding: 1rem !important; }
+}
+
+/* Print styles for invoice */
+@media print {
+    nav, footer, .btn, .sidebar, .flash-container { display: none !important; }
+    body { background: white !important; }
+    .card { border: 1px solid #ddd !important; box-shadow: none !important; }
+}
+
+/* Dark mode chart canvas */
+[data-theme="dark"] canvas {
+    filter: brightness(0.9);
+}
+
+/* Hero gradient text */
+.gradient-text {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Skeleton loader */
+.skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite;
+    border-radius: 6px;
+}
+@keyframes skeleton-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Payment option animation */
+.payment-option {
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.payment-option.selected {
+    transform: scale(1.02);
+}
+
+/* Sidebar active indicator */
+.sidebar a.active {
+    background: linear-gradient(135deg, rgba(15,52,96,0.12), rgba(233,69,96,0.06));
+    border-left: 3px solid var(--primary);
+    padding-left: calc(0.75rem - 3px);
+}
+
+/* Toast stacking */
+.flash-container .alert:not(:last-child) {
+    margin-bottom: 4px;
+}
+
+/* Invoice download button */
+.btn-invoice {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    color: white;
+}
+.btn-invoice:hover { opacity: 0.9; transform: translateY(-1px); }

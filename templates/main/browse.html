@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Browse Cars{% endblock %}
+{% block extra_css %}
+<style>
+.browse-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
+@media (max-width: 900px) { .browse-layout { grid-template-columns: 1fr; } }
+.filter-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; position: sticky; top: calc(var(--nav-height) + 16px); }
+.filter-title { font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 1.25rem; font-size: 1.05rem; }
+.filter-section { margin-bottom: 1.25rem; }
+.filter-section label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; }
+.cars-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+.cars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+@media (max-width: 1200px) { .cars-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .cars-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:1.5rem;padding-bottom:3rem;">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Browse Cars</div>
+            <p style="color:var(--text-muted);margin-top:0.25rem;">Find the perfect car for your journey</p>
+        </div>
+        <form method="GET" style="display:flex;gap:0.5rem;">
+            <input type="text" name="search" value="{{ filters.search }}" placeholder="Search by name or brand..." style="width:220px;">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+
+    <div class="browse-layout">
+        <!-- Filters -->
+        <div class="filter-panel">
+            <div class="filter-title"><i class="fas fa-sliders-h"></i> Filters</div>
+            <form method="GET">
+                <input type="hidden" name="search" value="{{ filters.search }}">
+                <div class="filter-section">
+                    <label>Car Type</label>
+                    <select name="type" onchange="this.form.submit()">
+                        <option value="">All Types</option>
+                        {% for t in ['Sedan','SUV','Hatchback','Luxury','Electric'] %}
+                            <option value="{{ t }}" {{ 'selected' if filters.type == t }}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-section">
+                    <label>Fuel Type</label>
+                    <select name="fuel" onchange="this.form.submit()">
+                        <option value="">All Fuels</option>
+                        {% for f in ['Petrol','Diesel','Electric','Hybrid'] %}
+                            <option value="{{ f }}" {{ 'selected' if filters.fuel == f }}>{{ f }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-section">
+                    <label>Transmission</label>
+                    <select name="transmission" onchange="this.form.submit()">
+                        <option value="">All</option>
+                        <option value="Automatic" {{ 'selected' if filters.transmission == 'Automatic' }}>Automatic</option>
+                        <option value="Manual" {{ 'selected' if filters.transmission == 'Manual' }}>Manual</option>
+                    </select>
+                </div>
+                <div class="filter-section">
+                    <label>Sort By</label>
+                    <select name="sort" onchange="this.form.submit()">
+                        <option value="price_asc" {{ 'selected' if filters.sort == 'price_asc' }}>Price: Low to High</option>
+                        <option value="price_desc" {{ 'selected' if filters.sort == 'price_desc' }}>Price: High to Low</option>
+                        <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest First</option>
+                    </select>
+                </div>
+                <a href="{{ url_for('main.browse_cars') }}" class="btn btn-outline" style="width:100%;justify-content:center;">
+                    <i class="fas fa-times"></i> Clear Filters
+                </a>
+            </form>
+        </div>
+
+        <!-- Cars -->
+        <div>
+            <div class="cars-header">
+                <span style="color:var(--text-muted);font-size:0.9rem;">
+                    <strong style="color:var(--text);">{{ cars|length }}</strong> cars found
+                </span>
+            </div>
+            {% if cars %}
+            <div class="cars-grid">
+                {% for car in cars %}
+                <div class="car-card">
+                    {% if car.image and car.image != 'default_car.jpg' %}
+                        <img src="{{ url_for('static', filename='images/cars/' + car.image) }}" alt="{{ car.name }}">
+                    {% else %}
+                        <div class="car-card-placeholder"><i class="fas fa-car"></i></div>
+                    {% endif %}
+                    <div class="car-card-body">
+                        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.5rem;">
+                            <div>
+                                <div class="car-name">{{ car.name }}</div>
+                                <div style="font-size:0.8rem;color:var(--text-muted);">{{ car.brand }} · {{ car.year }}</div>
+                            </div>
+                            <span class="badge badge-{{ car.status }}">{{ car.status }}</span>
+                        </div>
+                        <div class="car-price">₹{{ "%.0f"|format(car.price_per_day) }}<span style="font-size:0.8rem;color:var(--text-muted);font-weight:400;">/day</span></div>
+                        <div class="car-specs">
+                            <span class="car-spec"><i class="fas fa-tag"></i> {{ car.car_type }}</span>
+                            <span class="car-spec"><i class="fas fa-users"></i> {{ car.seats }}</span>
+                            <span class="car-spec"><i class="fas fa-gas-pump"></i> {{ car.fuel_type }}</span>
+                            <span class="car-spec"><i class="fas fa-cog"></i> {{ car.transmission }}</span>
+                            {% if car.mileage %}<span class="car-spec"><i class="fas fa-tachometer-alt"></i> {{ car.mileage }} kmpl</span>{% endif %}
+                        </div>
+                        <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+                            <a href="{{ url_for('main.car_detail', car_id=car.id) }}" class="btn btn-outline btn-sm" style="flex:1;justify-content:center;">Details</a>
+                            {% if current_user.is_authenticated and not current_user.is_admin() %}
+                                <a href="{{ url_for('customer.book_car', car_id=car.id) }}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">Book Now</a>
+                            {% elif not current_user.is_authenticated %}
+                                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">Login to Book</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-car-crash"></i>
+                <h3>No Cars Found</h3>
+                <p>Try adjusting your filters</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

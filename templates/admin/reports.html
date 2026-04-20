@@ -1,0 +1,64 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Reports{% endblock %}
+{% block extra_css %}
+<style>.reports-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}@media(max-width:900px){.reports-grid{grid-template-columns:1fr;}}</style>
+{% endblock %}
+{% block admin_content %}
+<div class="page-header"><div class="page-title">Revenue Reports</div></div>
+<div class="reports-grid">
+    <div class="card">
+        <div class="card-body">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;">Monthly Revenue</div>
+            <canvas id="monthlyChart" height="160"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;">Bookings by Car Type</div>
+            <canvas id="typeChart" height="160"></canvas>
+        </div>
+    </div>
+</div>
+<!-- Monthly Table -->
+<div class="card" style="margin-top:1.5rem;">
+    <div class="card-body" style="padding-bottom:0;">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;">Monthly Breakdown</div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Month</th><th>Year</th><th>Bookings</th><th>Revenue</th></tr></thead>
+            <tbody>
+            {% set months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+            {% for row in monthly_data %}
+            <tr>
+                <td>{{ months[row.month|int] }}</td>
+                <td>{{ row.year|int }}</td>
+                <td>{{ row.count }}</td>
+                <td><strong>₹{{ "%.0f"|format(row.revenue) }}</strong></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No data yet</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthlyData = {{ monthly_data|map(attribute='revenue')|list|tojson }};
+const monthlyLabels = {{ monthly_data|map(attribute='month')|list|tojson }}.map(m=>months[m]);
+new Chart(document.getElementById('monthlyChart'),{
+    type:'line',data:{labels:monthlyLabels,datasets:[{label:'Revenue',data:monthlyData,borderColor:'#0f3460',backgroundColor:'rgba(15,52,96,0.1)',fill:true,tension:0.4,pointRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+const typeLabels = {{ type_data|map(attribute='car_type')|list|tojson }};
+const typeCounts = {{ type_data|map(attribute='count')|list|tojson }};
+new Chart(document.getElementById('typeChart'),{
+    type:'doughnut',data:{labels:typeLabels,datasets:[{data:typeCounts,backgroundColor:['#0f3460','#e94560','#f5a623','#16a34a','#9333ea','#0ea5e9']}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom'}}}
+});
+</script>
+{% endblock %}

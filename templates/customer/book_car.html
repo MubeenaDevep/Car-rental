@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}Book {{ car.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.booking-layout { display:grid; grid-template-columns:1fr 380px; gap:2rem; align-items:start; }
+@media(max-width:900px){.booking-layout{grid-template-columns:1fr;}}
+.payment-option { border:2px solid var(--border); border-radius:10px; padding:1rem; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.75rem; }
+.payment-option:hover, .payment-option.selected { border-color:var(--primary); background:var(--surface2); }
+.cost-row { display:flex; justify-content:space-between; padding:0.5rem 0; font-size:0.9rem; }
+.cost-row.total { border-top:2px solid var(--border); margin-top:0.5rem; padding-top:0.75rem; font-weight:700; font-size:1.05rem; }
+.availability-badge { padding:0.6rem 1rem; border-radius:8px; font-size:0.85rem; font-weight:600; display:inline-flex; align-items:center; gap:0.4rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;">
+    <a href="{{ url_for('main.car_detail', car_id=car.id) }}" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--text-muted);text-decoration:none;margin-bottom:1.5rem;font-size:0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Car Details
+    </a>
+    <div class="booking-layout">
+        <div>
+            <!-- Car Summary -->
+            <div class="card" style="margin-bottom:1.5rem;">
+                <div class="card-body">
+                    <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                        {% if car.image and car.image != 'default_car.jpg' %}
+                            <img src="{{ url_for('static', filename='images/cars/' + car.image) }}" style="width:100px;height:72px;object-fit:cover;border-radius:10px;">
+                        {% else %}
+                            <div style="width:100px;height:72px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:1.75rem;"><i class="fas fa-car"></i></div>
+                        {% endif %}
+                        <div>
+                            <div style="font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;">{{ car.name }}</div>
+                            <div style="color:var(--text-muted);font-size:0.875rem;">{{ car.brand }} {{ car.model }} · {{ car.year }} · {{ car.car_type }}</div>
+                        </div>
+                        <div style="margin-left:auto;font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--accent);">₹{{ "%.0f"|format(car.price_per_day) }}<span style="font-size:0.8rem;color:var(--text-muted);font-weight:400;">/day</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" id="booking-form">
+                <!-- Dates -->
+                <div class="card" style="margin-bottom:1.25rem;">
+                    <div class="card-body">
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;font-size:1.05rem;"><i class="fas fa-calendar-alt" style="color:var(--primary);"></i> Rental Period</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div class="form-group" style="margin:0;">
+                                <label>Pick-up Date *</label>
+                                <input type="date" name="start_date" id="start_date" min="{{ today }}" required onchange="updateCost()">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Return Date *</label>
+                                <input type="date" name="end_date" id="end_date" min="{{ today }}" required onchange="updateCost()">
+                            </div>
+                        </div>
+                        <div id="availability-status" style="margin-top:1rem;display:none;"></div>
+                    </div>
+                </div>
+
+                <!-- Locations -->
+                <div class="card" style="margin-bottom:1.25rem;">
+                    <div class="card-body">
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;font-size:1.05rem;"><i class="fas fa-map-marker-alt" style="color:var(--accent);"></i> Locations</div>
+                        <div class="form-group">
+                            <label>Pick-up Location</label>
+                            <input type="text" name="pickup_location" placeholder="e.g. MG Road, Bengaluru">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>Drop-off Location <span style="color:var(--text-muted);font-weight:400;">(if different)</span></label>
+                            <input type="text" name="drop_location" placeholder="Same as pick-up">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment -->
+                <div class="card" style="margin-bottom:1.25rem;">
+                    <div class="card-body">
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;font-size:1.05rem;"><i class="fas fa-credit-card" style="color:#16a34a;"></i> Payment Method</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                            {% for pm, icon, label in [('card','fa-credit-card','Credit/Debit Card'),('upi','fa-mobile-alt','UPI'),('netbanking','fa-university','Net Banking'),('cash','fa-money-bill-wave','Pay at Pickup')] %}
+                            <label class="payment-option {{ 'selected' if pm == 'card' }}" onclick="selectPayment('{{ pm }}', this)">
+                                <input type="radio" name="payment_method" value="{{ pm }}" {{ 'checked' if pm == 'card' }} style="display:none;">
+                                <i class="fas {{ icon }}" style="color:var(--primary);"></i> {{ label }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="card" style="margin-bottom:1.25rem;">
+                    <div class="card-body">
+                        <div class="form-group" style="margin:0;">
+                            <label>Special Requests <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+                            <textarea name="notes" rows="2" placeholder="Child seat, GPS, specific pickup time..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn btn-accent" style="width:100%;justify-content:center;padding:1rem;font-size:1.05rem;" disabled>
+                    <i class="fas fa-calendar-check"></i> Confirm Booking & Pay
+                </button>
+                <p style="text-align:center;font-size:0.8rem;color:var(--text-muted);margin-top:0.75rem;"><i class="fas fa-shield-alt"></i> Secure booking — free cancellation available</p>
+            </form>
+        </div>
+
+        <!-- Cost Summary -->
+        <div style="position:sticky;top:calc(var(--nav-height) + 16px);">
+            <div class="card">
+                <div class="card-body">
+                    <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.25rem;font-size:1.05rem;">Booking Summary</div>
+                    <div id="cost-summary">
+                        <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+                            <i class="fas fa-calendar" style="font-size:2rem;margin-bottom:0.75rem;display:block;opacity:0.4;"></i>
+                            Select dates to see cost
+                        </div>
+                    </div>
+                    <hr style="border:1px solid var(--border);margin:1rem 0;">
+                    <div style="font-size:0.8rem;color:var(--text-muted);">
+                        <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;"><i class="fas fa-check-circle" style="color:#16a34a;"></i> No hidden fees</div>
+                        <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;"><i class="fas fa-check-circle" style="color:#16a34a;"></i> Full insurance included</div>
+                        <div style="display:flex;align-items:center;gap:0.4rem;"><i class="fas fa-check-circle" style="color:#16a34a;"></i> 24/7 roadside assistance</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const CAR_ID = {{ car.id }};
+const PRICE_PER_DAY = {{ car.price_per_day }};
+
+function selectPayment(method, el) {
+    document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+}
+
+async function updateCost() {
+    const start = document.getElementById('start_date').value;
+    const end = document.getElementById('end_date').value;
+    const statusDiv = document.getElementById('availability-status');
+    const summaryDiv = document.getElementById('cost-summary');
+    const submitBtn = document.getElementById('submit-btn');
+
+    if (!start || !end) return;
+
+    // Set min on end_date
+    document.getElementById('end_date').min = start;
+
+    if (end <= start) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = '<div class="availability-badge" style="background:#fee2e2;color:#991b1b;"><i class="fas fa-exclamation-circle"></i> Return date must be after pick-up date</div>';
+        submitBtn.disabled = true;
+        return;
+    }
+
+    try {
+        const res = await fetch(`/customer/api/calculate-cost?car_id=${CAR_ID}&start=${start}&end=${end}`);
+        const data = await res.json();
+
+        if (data.error) {
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML = `<div class="availability-badge" style="background:#fee2e2;color:#991b1b;"><i class="fas fa-exclamation-circle"></i> ${data.error}</div>`;
+            submitBtn.disabled = true;
+            return;
+        }
+
+        statusDiv.style.display = 'block';
+        if (data.available) {
+            statusDiv.innerHTML = '<div class="availability-badge" style="background:#d1fae5;color:#065f46;"><i class="fas fa-check-circle"></i> Car is available for selected dates!</div>';
+            submitBtn.disabled = false;
+        } else {
+            statusDiv.innerHTML = '<div class="availability-badge" style="background:#fee2e2;color:#991b1b;"><i class="fas fa-times-circle"></i> Car is not available for these dates. Please choose different dates.</div>';
+            submitBtn.disabled = true;
+        }
+
+        summaryDiv.innerHTML = `
+            <div class="cost-row"><span>Car</span><span>{{ car.name }}</span></div>
+            <div class="cost-row"><span>Duration</span><span>${data.days} day${data.days > 1 ? 's' : ''}</span></div>
+            <div class="cost-row"><span>Rate</span><span>₹${data.price_per_day.toLocaleString('en-IN')}/day</span></div>
+            <div class="cost-row total"><span>Total Amount</span><span style="color:var(--accent);">₹${data.total.toLocaleString('en-IN')}</span></div>
+        `;
+    } catch(e) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = '<div class="availability-badge" style="background:#fef3c7;color:#92400e;"><i class="fas fa-exclamation-triangle"></i> Could not verify availability</div>';
+    }
+}
+</script>
+{% endblock %}

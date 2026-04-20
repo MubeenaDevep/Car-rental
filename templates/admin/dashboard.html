@@ -1,0 +1,136 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block extra_css %}
+<style>
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1.25rem; margin-bottom:1.5rem; }
+@media (max-width:1000px) { .stats-grid { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:560px) { .stats-grid { grid-template-columns:1fr; } }
+.dash-grid { display:grid; grid-template-columns:2fr 1fr; gap:1.5rem; }
+@media (max-width:900px) { .dash-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Dashboard</div>
+        <p style="color:var(--text-muted);">Welcome back, {{ current_user.name }}!</p>
+    </div>
+    <a href="{{ url_for('admin.add_car') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Car</a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fas fa-car"></i></div>
+        <div>
+            <div class="stat-value">{{ total_cars }}</div>
+            <div class="stat-label">Total Cars</div>
+            <div style="font-size:0.75rem;color:#16a34a;margin-top:0.2rem;"><i class="fas fa-check-circle"></i> {{ available_cars }} available</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fas fa-calendar-check"></i></div>
+        <div>
+            <div class="stat-value">{{ total_bookings }}</div>
+            <div class="stat-label">Total Bookings</div>
+            <div style="font-size:0.75rem;color:#2563eb;margin-top:0.2rem;"><i class="fas fa-circle"></i> {{ active_bookings }} active</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#f0fdf4;color:#16a34a;"><i class="fas fa-rupee-sign"></i></div>
+        <div>
+            <div class="stat-value">₹{{ "%.0f"|format(total_revenue) }}</div>
+            <div class="stat-label">Total Revenue</div>
+            <div style="font-size:0.75rem;color:#16a34a;margin-top:0.2rem;">₹{{ "%.0f"|format(monthly_revenue) }} this month</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fdf4ff;color:#9333ea;"><i class="fas fa-users"></i></div>
+        <div>
+            <div class="stat-value">{{ total_customers }}</div>
+            <div class="stat-label">Customers</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts + Recent -->
+<div class="dash-grid">
+    <div class="card">
+        <div class="card-body">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:1.25rem;">Revenue — Last 7 Days</div>
+            <canvas id="revenueChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:1.25rem;">Quick Actions</div>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                <a href="{{ url_for('admin.add_car') }}" class="btn btn-primary" style="justify-content:center;"><i class="fas fa-plus"></i> Add New Car</a>
+                <a href="{{ url_for('admin.bookings') }}" class="btn btn-outline" style="justify-content:center;"><i class="fas fa-list"></i> View All Bookings</a>
+                <a href="{{ url_for('admin.customers') }}" class="btn btn-outline" style="justify-content:center;"><i class="fas fa-users"></i> Manage Customers</a>
+                <a href="{{ url_for('admin.reports') }}" class="btn btn-outline" style="justify-content:center;"><i class="fas fa-chart-line"></i> Reports</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Bookings -->
+<div class="card" style="margin-top:1.5rem;">
+    <div class="card-body" style="padding-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;">Recent Bookings</div>
+            <a href="{{ url_for('admin.bookings') }}" style="font-size:0.85rem;color:var(--primary);text-decoration:none;">View All →</a>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Ref</th><th>Customer</th><th>Car</th><th>Dates</th><th>Amount</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+                {% for b in recent_bookings %}
+                <tr>
+                    <td><strong>{{ b.booking_ref }}</strong></td>
+                    <td>{{ b.customer.name }}</td>
+                    <td>{{ b.car.name }}</td>
+                    <td style="font-size:0.8rem;">{{ b.start_date }} → {{ b.end_date }}</td>
+                    <td><strong>₹{{ "%.0f"|format(b.total_amount) }}</strong></td>
+                    <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No bookings yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById('revenueChart').getContext('2d');
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ labels|tojson }},
+        datasets: [{
+            label: 'Revenue (₹)',
+            data: {{ revenue_data|tojson }},
+            backgroundColor: 'rgba(15,52,96,0.15)',
+            borderColor: '#0f3460',
+            borderWidth: 2,
+            borderRadius: 8,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+{% endblock %}

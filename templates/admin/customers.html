@@ -1,0 +1,37 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Customers{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+    <div class="page-title">Customers</div>
+    <div style="color:var(--text-muted);font-size:0.9rem;">{{ customers|length }} registered customers</div>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Customer</th><th>Phone</th><th>License</th><th>Bookings</th><th>Total Spent</th><th>Joined</th></tr></thead>
+            <tbody>
+            {% for c in customers %}
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;flex-shrink:0;">{{ c.name[0].upper() }}</div>
+                        <div>
+                            <div style="font-weight:600;">{{ c.name }}</div>
+                            <div style="font-size:0.78rem;color:var(--text-muted);">{{ c.email }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>{{ c.phone or '—' }}</td>
+                <td>{{ c.license_number or '—' }}</td>
+                <td>{{ c.bookings|length }}</td>
+                <td><strong>₹{{ "%.0f"|format(c.bookings|selectattr('status','ne','cancelled')|map(attribute='total_amount')|sum) }}</strong></td>
+                <td style="font-size:0.82rem;color:var(--text-muted);">{{ c.created_at.strftime('%d %b %Y') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;padding:3rem;color:var(--text-muted);">No customers yet</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

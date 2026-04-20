@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Booking {{ booking.booking_ref }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;max-width:800px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+        <a href="{{ url_for('customer.my_bookings') }}" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--text-muted);text-decoration:none;font-size:0.9rem;">
+            <i class="fas fa-arrow-left"></i> Back to Bookings
+        </a>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="{{ url_for('customer.download_invoice', booking_id=booking.id) }}" class="btn btn-outline btn-sm">
+                <i class="fas fa-download"></i> Invoice PDF
+            </a>
+            {% if booking.status == 'confirmed' %}
+            <form method="POST" action="{{ url_for('customer.cancel_booking', booking_id=booking.id) }}" onsubmit="return confirm('Cancel booking?')">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-times"></i> Cancel</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Header Card -->
+    <div class="card" style="margin-bottom:1.25rem;background:linear-gradient(135deg,#0f3460,#16213e);color:#fff;">
+        <div class="card-body">
+            <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:1rem;">
+                <div>
+                    <div style="font-size:0.8rem;opacity:0.7;margin-bottom:0.25rem;">BOOKING REFERENCE</div>
+                    <div style="font-family:'Syne',sans-serif;font-size:1.75rem;font-weight:800;letter-spacing:0.05em;">{{ booking.booking_ref }}</div>
+                    <div style="margin-top:0.5rem;opacity:0.8;font-size:0.9rem;">Booked on {{ booking.created_at.strftime('%d %B %Y at %H:%M') }}</div>
+                </div>
+                <div style="text-align:right;">
+                    <span style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);padding:0.5rem 1.25rem;border-radius:20px;font-weight:600;font-size:0.9rem;display:inline-block;">
+                        {{ booking.status.upper() }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;">
+        <!-- Car Info -->
+        <div class="card">
+            <div class="card-body">
+                <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;"><i class="fas fa-car" style="color:var(--primary);"></i> Car Details</div>
+                {% if booking.car.image and booking.car.image != 'default_car.jpg' %}
+                    <img src="{{ url_for('static', filename='images/cars/' + booking.car.image) }}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-bottom:1rem;">
+                {% endif %}
+                <div style="font-weight:700;font-size:1.1rem;">{{ booking.car.name }}</div>
+                <div style="color:var(--text-muted);font-size:0.875rem;margin-top:0.25rem;">{{ booking.car.brand }} · {{ booking.car.year }} · {{ booking.car.car_type }}</div>
+                <div class="car-specs" style="margin-top:0.75rem;">
+                    <span class="car-spec"><i class="fas fa-gas-pump"></i> {{ booking.car.fuel_type }}</span>
+                    <span class="car-spec"><i class="fas fa-cog"></i> {{ booking.car.transmission }}</span>
+                    <span class="car-spec"><i class="fas fa-users"></i> {{ booking.car.seats }} seats</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rental Info -->
+        <div class="card">
+            <div class="card-body">
+                <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;"><i class="fas fa-calendar-alt" style="color:var(--accent);"></i> Rental Period</div>
+                <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                    <div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Pick-up</div>
+                        <div style="font-weight:600;font-size:1rem;">{{ booking.start_date.strftime('%A, %d %B %Y') }}</div>
+                    </div>
+                    <div style="color:var(--text-muted);font-size:0.875rem;display:flex;align-items:center;gap:0.5rem;"><i class="fas fa-long-arrow-alt-down"></i> {{ booking.total_days }} days</div>
+                    <div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Return</div>
+                        <div style="font-weight:600;font-size:1rem;">{{ booking.end_date.strftime('%A, %d %B %Y') }}</div>
+                    </div>
+                    {% if booking.pickup_location %}
+                    <div style="margin-top:0.5rem;">
+                        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Pick-up Location</div>
+                        <div style="font-weight:500;">{{ booking.pickup_location }}</div>
+                    </div>
+                    {% endif %}
+                    {% if booking.drop_location %}
+                    <div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Drop Location</div>
+                        <div style="font-weight:500;">{{ booking.drop_location }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment -->
+        <div class="card" style="grid-column:1/-1;">
+            <div class="card-body">
+                <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;"><i class="fas fa-receipt" style="color:#16a34a;"></i> Payment Summary</div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;text-align:center;">
+                    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+                        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem;">Rate/Day</div>
+                        <div style="font-weight:700;">₹{{ "%.0f"|format(booking.price_per_day) }}</div>
+                    </div>
+                    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+                        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem;">Days</div>
+                        <div style="font-weight:700;">{{ booking.total_days }}</div>
+                    </div>
+                    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+                        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem;">Method</div>
+                        <div style="font-weight:700;">{{ booking.payment_method.upper() }}</div>
+                    </div>
+                    <div style="background:linear-gradient(135deg,#e94560,#ff6b6b);border-radius:10px;padding:1rem;color:#fff;">
+                        <div style="font-size:0.75rem;opacity:0.85;margin-bottom:0.25rem;">Total Paid</div>
+                        <div style="font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;">₹{{ "%.0f"|format(booking.total_amount) }}</div>
+                    </div>
+                </div>
+                <div style="margin-top:1rem;display:flex;align-items:center;gap:0.5rem;">
+                    <span class="badge {{ 'badge-available' if booking.payment_status == 'paid' else 'badge-cancelled' }}">
+                        <i class="fas fa-{{ 'check' if booking.payment_status == 'paid' else 'times' }}-circle"></i>
+                        Payment {{ booking.payment_status.upper() }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

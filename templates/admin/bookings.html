@@ -1,0 +1,63 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Bookings{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+    <div class="page-title">All Bookings</div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        {% for s in ['', 'confirmed', 'active', 'completed', 'cancelled'] %}
+        <a href="{{ url_for('admin.bookings', status=s) }}"
+           class="btn btn-sm {{ 'btn-primary' if status_filter == s else 'btn-outline' }}">
+            {{ s.title() if s else 'All' }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Ref</th><th>Customer</th><th>Car</th><th>Period</th><th>Days</th><th>Amount</th><th>Payment</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+            {% for b in bookings %}
+            <tr>
+                <td><strong style="font-family:monospace;">{{ b.booking_ref }}</strong></td>
+                <td>
+                    <div style="font-weight:600;">{{ b.customer.name }}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.customer.email }}</div>
+                </td>
+                <td>
+                    <div>{{ b.car.name }}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.car.car_type }}</div>
+                </td>
+                <td style="font-size:0.82rem;">
+                    <div>{{ b.start_date.strftime('%d %b %Y') }}</div>
+                    <div style="color:var(--text-muted);">to {{ b.end_date.strftime('%d %b %Y') }}</div>
+                </td>
+                <td>{{ b.total_days }}d</td>
+                <td><strong>₹{{ "%.0f"|format(b.total_amount) }}</strong></td>
+                <td>
+                    <span class="badge {{ 'badge-available' if b.payment_status == 'paid' else 'badge-cancelled' }}">
+                        {{ b.payment_status }}
+                    </span>
+                </td>
+                <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin.update_booking', booking_id=b.id) }}" style="display:flex;gap:0.3rem;">
+                        <select name="status" style="padding:0.3rem 0.5rem;border-radius:6px;font-size:0.8rem;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+                            {% for s in ['confirmed','active','completed','cancelled'] %}
+                                <option value="{{ s }}" {{ 'selected' if b.status == s }}>{{ s.title() }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center;padding:3rem;color:var(--text-muted);">No bookings found</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

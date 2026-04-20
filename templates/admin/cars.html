@@ -1,0 +1,52 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Manage Cars{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+    <div class="page-title">Manage Cars</div>
+    <a href="{{ url_for('admin.add_car') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add New Car</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Car</th><th>Type</th><th>Price/Day</th><th>Fuel</th><th>Transmission</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+            {% for car in cars %}
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        {% if car.image and car.image != 'default_car.jpg' %}
+                            <img src="{{ url_for('static', filename='images/cars/' + car.image) }}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;">
+                        {% else %}
+                            <div style="width:48px;height:36px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:1rem;"><i class="fas fa-car"></i></div>
+                        {% endif %}
+                        <div>
+                            <div style="font-weight:600;">{{ car.name }}</div>
+                            <div style="font-size:0.78rem;color:var(--text-muted);">{{ car.brand }} · {{ car.year }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>{{ car.car_type }}</td>
+                <td><strong>₹{{ "%.0f"|format(car.price_per_day) }}</strong></td>
+                <td>{{ car.fuel_type }}</td>
+                <td>{{ car.transmission }}</td>
+                <td><span class="badge badge-{{ car.status }}">{{ car.status }}</span></td>
+                <td>
+                    <div style="display:flex;gap:0.4rem;">
+                        <a href="{{ url_for('main.car_detail', car_id=car.id) }}" class="btn btn-outline btn-sm" title="View"><i class="fas fa-eye"></i></a>
+                        <a href="{{ url_for('admin.edit_car', car_id=car.id) }}" class="btn btn-primary btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                        <form method="POST" action="{{ url_for('admin.delete_car', car_id=car.id) }}" onsubmit="return confirm('Delete this car?')">
+                            <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">No cars added yet. <a href="{{ url_for('admin.add_car') }}">Add one now</a></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
